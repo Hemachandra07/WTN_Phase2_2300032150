@@ -1,0 +1,8 @@
+{
+  "name": "day-24-typescript-fundamentals",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/student.js && node dist/fundamentals.js"
+  }
+}
