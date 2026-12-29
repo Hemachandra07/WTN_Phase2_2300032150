@@ -71,6 +71,7 @@ export default function App() {
         : await eventHubApi.register(authForm);
       sessionStorage.setItem('eventhub_auth', JSON.stringify(data));
       setAuth(data);
+      setTab('events');
       flash('success', `Welcome, ${data.username} (${data.role})!`);
     } catch (err) {
       flash('error', err.message);
@@ -132,10 +133,16 @@ export default function App() {
 
   const handleCheckIn = async (e) => {
     e.preventDefault();
+    const code = checkInCode.trim().toUpperCase();
     try {
-      await eventHubApi.checkIn({ ticketCode: checkInCode.trim().toUpperCase(), eventId: 1, attendeeUsername: 'verified' }, auth.token);
+      const ticket = await eventHubApi.getTicketByCode(code, auth.token);
+      await eventHubApi.checkIn({
+        ticketCode: ticket.ticketCode,
+        eventId: ticket.eventId,
+        attendeeUsername: ticket.attendeeUsername,
+      }, auth.token);
       setCheckInCode('');
-      flash('success', 'Attendee checked in!');
+      flash('success', `Checked in ${ticket.attendeeUsername} for "${ticket.eventTitle}"!`);
       loadPrivate(auth);
     } catch (err) { flash('error', err.message); }
   };
@@ -225,9 +232,37 @@ export default function App() {
                 <p>{ev.eventDate} · Seats left: {ev.availableSeats}/{ev.totalSeats}</p>
                 <div className="event-footer">
                   <span className="price">₹{ev.ticketPrice}</span>
-                  <button disabled={ev.availableSeats <= 0} onClick={() => { setSelectedEvent(ev); setQty(1); }}>
-                    {ev.availableSeats > 0 ? 'Book Ticket' : 'Sold Out'}
-                  </button>
+                  <div className="actions">
+                    {auth && (auth.role === 'ORGANIZER' || auth.role === 'ADMIN') && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={async () => {
+                          try {
+                            await eventHubApi.deleteEvent(ev.id, auth.token);
+                            flash('success', `Deleted "${ev.title}".`);
+                            loadPublic();
+                          } catch (err) { flash('error', err.message); }
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
+                    <button
+                      disabled={ev.availableSeats <= 0}
+                      onClick={() => {
+                        if (!auth) {
+                          setTab('auth');
+                          flash('error', 'Please sign in first to book tickets.');
+                          return;
+                        }
+                        setSelectedEvent(ev);
+                        setQty(1);
+                      }}
+                    >
+                      {ev.availableSeats > 0 ? 'Book Ticket' : 'Sold Out'}
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}

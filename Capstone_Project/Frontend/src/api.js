@@ -21,9 +21,12 @@ export const eventHubApi = {
     return req(`/events${qs ? `?${qs}` : ''}`);
   },
   createEvent: (payload, token) => req('/events', { method: 'POST', body: JSON.stringify(payload) }, token),
+  deleteEvent: (id, token) => req(`/events/${id}`, { method: 'DELETE' }, token),
   reserveSeats: (id, qty, token) => req(`/events/${id}/reserve?qty=${qty}`, { method: 'PUT' }, token),
+  releaseSeats: (id, qty, token) => req(`/events/${id}/release?qty=${qty}`, { method: 'PUT' }, token),
   bookTicket: (payload, token) => req('/tickets', { method: 'POST', body: JSON.stringify(payload) }, token),
   getTickets: (username, token) => req(`/tickets${username ? `?username=${encodeURIComponent(username)}` : ''}`, {}, token),
+  getTicketByCode: (code, token) => req(`/tickets/code/${encodeURIComponent(code)}`, {}, token),
   processPayment: (payload, token) => req('/payments', { method: 'POST', body: JSON.stringify(payload) }, token),
   checkIn: (payload, token) => req('/checkins', { method: 'POST', body: JSON.stringify(payload) }, token),
   getCheckIns: (token) => req('/checkins', {}, token),
