@@ -67,9 +67,14 @@ class CheckInController {
     @PostMapping
     public ResponseEntity<?> checkIn(@RequestBody CheckIn req,
                                      @RequestHeader(value = "X-User-Name", required = false) String staff) {
-        if (repo.existsByTicketCode(req.getTicketCode())) {
+        if (req.getTicketCode() == null || req.getTicketCode().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Ticket code is required"));
+        }
+        String code = req.getTicketCode().trim().toUpperCase();
+        req.setTicketCode(code);
+        if (repo.existsByTicketCode(code)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "Ticket already checked in: " + req.getTicketCode()));
+                    .body(Map.of("error", "Ticket already checked in: " + code));
         }
         req.setVerifiedBy(staff != null ? staff : "organizer");
         req.setCheckedInAt(Instant.now());

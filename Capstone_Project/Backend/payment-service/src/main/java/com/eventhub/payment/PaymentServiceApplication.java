@@ -63,10 +63,16 @@ class PaymentController {
     @GetMapping public List<Payment> all() { return repo.findAll(); }
 
     @PostMapping
-    public ResponseEntity<Payment> process(@RequestBody Payment req) {
+    public ResponseEntity<?> process(@RequestBody Payment req) {
+        if (req.getAmount() == null || req.getAmount() < 0) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Amount must be non-negative"));
+        }
+        if (req.getTicketCode() == null || req.getTicketCode().isBlank()) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Ticket code is required"));
+        }
         String txn = "TXN-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase();
         req.setTransactionId(txn);
-        req.setStatus(req.getAmount() != null && req.getAmount() >= 0 ? "SUCCESS" : "FAILED");
+        req.setStatus("SUCCESS");
         req.setPaidAt(Instant.now());
         Payment saved = repo.save(req);
         if (kafkaEnabled) {
