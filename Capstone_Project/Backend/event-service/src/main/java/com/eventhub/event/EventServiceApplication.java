@@ -152,13 +152,27 @@ class EventController {
 
     @PutMapping("/{id}/reserve")
     public ResponseEntity<?> reserveSeats(@PathVariable Long id, @RequestParam(defaultValue = "1") int qty) {
-        return repo.findById(id).map(e -> {
+        if (qty <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Quantity must be at least 1"));
+        }
+        return repo.findById(id).<ResponseEntity<?>>map(e -> {
             if (e.getAvailableSeats() < qty) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Not enough seats available"));
             }
             e.setAvailableSeats(e.getAvailableSeats() - qty);
             return ResponseEntity.ok(repo.save(e));
-        }).orElse(ResponseEntity.notFound().build());
+        }).orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Event not found")));
+    }
+
+    @PutMapping("/{id}/release")
+    public ResponseEntity<?> releaseSeats(@PathVariable Long id, @RequestParam(defaultValue = "1") int qty) {
+        if (qty <= 0) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Quantity must be at least 1"));
+        }
+        return repo.findById(id).<ResponseEntity<?>>map(e -> {
+            e.setAvailableSeats(Math.min(e.getTotalSeats(), e.getAvailableSeats() + qty));
+            return ResponseEntity.ok(repo.save(e));
+        }).orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Event not found")));
     }
 
     @DeleteMapping("/{id}")
@@ -166,5 +180,15 @@ class EventController {
         if (!repo.existsById(id)) return ResponseEntity.notFound().build();
         repo.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @RestControllerAdvice
+    static class EventExceptionHandler {
+        @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+        public ResponseEntity<Map<String, Object>> handleValidation(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+            java.util.Map<String, String> details = new java.util.HashMap<>();
+            ex.getBindingResult().getFieldErrors().forEach(e -> details.put(e.getField(), e.getDefaultMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", "Validation failed", "details", details));
+        }
     }
 }

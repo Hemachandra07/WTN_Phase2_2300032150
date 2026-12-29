@@ -61,9 +61,24 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
                     .parseSignedClaims(authHeader.substring(7))
                     .getPayload();
 
+            String role = String.valueOf(claims.get("role"));
+            boolean isOrganizerOrAdmin = "ORGANIZER".equalsIgnoreCase(role) || "ADMIN".equalsIgnoreCase(role);
+
+            // Role-based access control for organizer/admin endpoints
+            boolean restricted =
+                    ((HttpMethod.POST.equals(method) || HttpMethod.PUT.equals(method) || HttpMethod.DELETE.equals(method))
+                            && (path.startsWith("/api/categories") || (path.startsWith("/api/events") && !path.contains("/reserve"))))
+                    || (HttpMethod.POST.equals(method) && path.startsWith("/api/checkins"))
+                    || path.startsWith("/api/reports");
+
+            if (restricted && !isOrganizerOrAdmin) {
+                exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
+                return exchange.getResponse().setComplete();
+            }
+
             ServerHttpRequest mutated = request.mutate()
                     .header("X-User-Name", claims.getSubject())
-                    .header("X-User-Role", String.valueOf(claims.get("role")))
+                    .header("X-User-Role", role)
                     .header("X-User-Id", String.valueOf(claims.get("userId")))
                     .build();
             return chain.filter(exchange.mutate().request(mutated).build());
