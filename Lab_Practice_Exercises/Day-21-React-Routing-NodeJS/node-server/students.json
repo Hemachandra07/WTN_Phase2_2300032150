@@ -1,0 +1,23 @@
+[
+  {
+    "studentId": 1,
+    "studentName": "Aarav Sharma",
+    "department": "CSE",
+    "email": "aarav@wipro.edu",
+    "marks": 91.5
+  },
+  {
+    "studentId": 2,
+    "studentName": "Priya Nair",
+    "department": "ECE",
+    "email": "priya@wipro.edu",
+    "marks": 88
+  },
+  {
+    "studentId": 3,
+    "studentName": "Rohan Verma",
+    "department": "IT",
+    "email": "rohan@wipro.edu",
+    "marks": 76.5
+  }
+]
