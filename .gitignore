@@ -1,0 +1,26 @@
+# Compiled Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Node / React / Angular / TypeScript
+node_modules/
+dist/
+.angular/
+out-tsc/
+coverage/
+*.tsbuildinfo
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Environment / secrets
+.env
+*.local
